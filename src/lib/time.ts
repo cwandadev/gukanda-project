@@ -90,3 +90,36 @@ export function monthGrid(year: number, month: number): (string | null)[][] {
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   return weeks;
 }
+
+export const localDateOf = (iso: string, tz: string) => dateStrOf(parts(iso, tz));
+export const timeOf = (iso: string, tz: string) => timeStrOf(parts(iso, tz));
+
+/** Is this a real calendar date? (31 February is not.) */
+export function isValidDate(y: number, m: number, d: number): boolean {
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+/** Whole years between a birth date and a day (both YYYY-MM-DD). Same rule as the database. */
+export function ageOn(dob: string, day: string): number {
+  const [by, bm, bd] = dob.split('-').map(Number);
+  const [y, m, d] = day.split('-').map(Number);
+  return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
+}
+
+/** "Tuesday 8 December" */
+export const formatLongDate = (dateStr: string, lang: string) =>
+  formatDateStr(dateStr, lang, { weekday: 'long', day: 'numeric', month: 'long' });
+
+/** "Tue 8 Dec, 14:00" in the business time zone. */
+export function formatShortWhen(iso: string, lang: string, tz: string): string {
+  const p = parts(iso, tz);
+  return `${formatDateStr(dateStrOf(p), lang, SHORT_DATE)}, ${timeStrOf(p)}`;
+}
+
+/** "Tuesday 8 December, 14:00 – 15:00" in the business time zone. */
+export function formatWhen(startIso: string, endIso: string, lang: string, tz: string): string {
+  const s = parts(startIso, tz);
+  return `${formatLongDate(dateStrOf(s), lang)}, ${timeStrOf(s)} – ${timeOf(endIso, tz)}`;
+}

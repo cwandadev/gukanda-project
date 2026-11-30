@@ -42,7 +42,8 @@ export function Button({
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
-      accessibilityState={{ disabled: off, busy }}
+      aria-disabled={off}
+      aria-busy={busy}
       style={({ pressed }) => [
         styles.base,
         { height: small ? control.heightSm : control.height, backgroundColor: look.bg, borderColor: look.border },

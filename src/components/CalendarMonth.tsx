@@ -56,7 +56,8 @@ export function CalendarMonth({ value, onChange, min, today }: Props) {
                   disabled={disabled}
                   accessibilityRole="button"
                   accessibilityLabel={formatDateStr(day, lang, { weekday: 'long', day: 'numeric', month: 'long' })}
-                  accessibilityState={{ selected, disabled }}
+                  aria-selected={selected}
+                  aria-disabled={disabled}
                   onPress={() => onChange(day)}
                   style={[styles.day, day === today && styles.today, selected && styles.selected, disabled && { opacity: 0.3 }]}
                 >

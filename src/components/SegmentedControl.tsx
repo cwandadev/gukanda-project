@@ -18,7 +18,7 @@ export function SegmentedControl({ options, value, onChange }: Props) {
           <Pressable
             key={o.value}
             accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
+            aria-selected={active}
             onPress={() => onChange(o.value)}
             style={[styles.tab, active && styles.active]}
           >

@@ -22,13 +22,13 @@ export function TextField({ label, error, hint, icon, style, onFocus, onBlur, se
   return (
     <View style={{ gap: spacing.xs }}>
       <AppText variant="label">{label}</AppText>
-      <View style={[styles.box, focused && styles.focused, !!error && styles.errorBox]}>
+      <View style={[styles.box, !!rest.multiline && styles.boxMulti, focused && styles.focused, !!error && styles.errorBox]}>
         {icon && <Icon name={icon} size={20} color={colors.muted} />}
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={colors.muted}
           secureTextEntry={!!secureTextEntry && !shown}
-          style={[styles.input, style]}
+          style={[styles.input, !!rest.multiline && styles.inputMulti, style]}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -73,6 +73,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: control.inputRadius,
   },
+  boxMulti: { alignItems: 'flex-start', paddingVertical: spacing.xs },
   focused: { borderColor: colors.plum },
   errorBox: { borderColor: colors.danger },
   input: {
@@ -83,4 +84,5 @@ const styles = StyleSheet.create({
     color: colors.ink,
     outlineWidth: 0, // web: we draw our own focus ring on the box
   },
+  inputMulti: { minHeight: 96, textAlignVertical: 'top', paddingTop: spacing.sm },
 });
