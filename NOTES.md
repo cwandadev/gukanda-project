@@ -30,3 +30,9 @@
 - Working hours + time off: practitioner = Settings tab, admin = Availability tab (pick a practitioner, plus Booking rules). Saved through the database functions set_weekly_hours and add_time_off (they run with the caller's rights; France local times are converted to UTC in the database). Business time zone is now Europe/Paris.
 - Run supabase/sql/005 then 900 in the SQL Editor (110 checks, all must be true). Booking rules (cancel notice 24 h, 30-minute slots, 60-day horizon) live in business_settings and are used by the booking chunk (4b).
 
+<!-- chunk-4b -->
+## Chunk 4b: booking, my bookings, add to calendar
+- Booking: stepper in (client)/book.tsx -> src/features/booking (8 steps + confirmation). ONE database call, book_appointment, saves appointment + practitioner assignment + intake + health screening + consents together or not at all. Free times come from get_available_days / get_available_slots (the database applies weekly hours, time off, existing bookings, lead time and horizon). Double booking is blocked by the database itself; the loser gets a friendly "slot taken" message.
+- Cancel / reschedule: cancel_appointment and reschedule_appointment enforce the notice rule (admin-set, staff are exempt). "Under 18" (client_intake.is_minor) and "needs practitioner review" (health_screening.needs_review) are set by the database. The consent texts are DRAFTS (version v0-draft): the owner or a lawyer must review them before real clients use the app.
+- Add to Calendar: phone = expo-calendar/legacy createEventInCalendarAsync (opens the phone's calendar screen, no permission needed); web = a downloaded .ics file. Run supabase/sql/006 then 900 (159 checks, all must be true). No confirmation email is sent yet (email chunk).
+

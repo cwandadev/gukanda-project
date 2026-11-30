@@ -7,6 +7,7 @@ export type BusinessSettings = {
   cancel_notice_hours: number;
   slot_step_minutes: number;
   booking_horizon_days: number;
+  booking_lead_hours: number;
 };
 
 export function useBusinessSettings() {
@@ -16,7 +17,7 @@ export function useBusinessSettings() {
   const reload = useCallback(async () => {
     const { data, error: err } = await supabase
       .from('business_settings')
-      .select('timezone, cancel_notice_hours, slot_step_minutes, booking_horizon_days')
+      .select('timezone, cancel_notice_hours, slot_step_minutes, booking_horizon_days, booking_lead_hours')
       .maybeSingle();
     if (err || !data) setError(true);
     else {

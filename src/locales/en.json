@@ -6,7 +6,13 @@
     "previous": "Previous",
     "next": "Next",
     "delete": "Delete",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "no": "No",
+    "back": "Back",
+    "continue": "Continue",
+    "close": "Close",
+    "error": "Something went wrong. Please try again."
   },
   "roles": {
     "client": "Client",
@@ -119,7 +125,9 @@
     "expectTitle": "What to expect",
     "step1": "Book a time and tell us about your concerns.",
     "step2": "Meet your practitioner for your body assessment.",
-    "step3": "Read your report in My Reports."
+    "step3": "Read your report in My Reports.",
+    "nextTitle": "Your next appointment",
+    "manage": "Manage"
   },
   "hours": {
     "title": "Working hours",
@@ -177,6 +185,171 @@
     "error": {
       "load": "We could not load the booking rules.",
       "save": "The rules could not be saved. Only an admin can change them."
+    },
+    "lead": "Minimum time before a new booking",
+    "leadHint": "Clients cannot book a time that starts sooner than this.",
+    "leadNone": "Any time"
+  },
+  "status": {
+    "booked": "Booked",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "booking": {
+    "tabNew": "New booking",
+    "progress": "Step {current} of {total}",
+    "step": {
+      "service": "Choose a service",
+      "slot": "Choose a time",
+      "details": "Your details",
+      "concerns": "Your main concerns",
+      "lifestyle": "Movement & lifestyle",
+      "screening": "Health screening",
+      "consent": "Consent",
+      "confirm": "Confirm your booking"
+    },
+    "minutes": "{n} min",
+    "who": "Who would you like to see?",
+    "any": "Any practitioner",
+    "anyHint": "We will pick whoever is free at the time you choose.",
+    "anyAvailable": "Any available practitioner",
+    "pickDay": "Pick a day",
+    "pickTime": "Pick a time",
+    "moreDates": "More dates",
+    "noDays": "No times are available right now",
+    "noDaysHint": "Try another practitioner, or check back later.",
+    "noTimes": "No times left on this day.",
+    "timesIn": "Times are shown in {tz} time.",
+    "fullName": "Full name",
+    "dob": "Date of birth",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year",
+    "guardianName": "Parent or guardian's full name",
+    "minorNotice": "Clients under 18 need a parent or guardian. Please enter their name. They will also be asked to consent on your behalf.",
+    "concernsHint": "Select all that apply.",
+    "concern": {
+      "neck": "Neck tension",
+      "shoulder": "Shoulder",
+      "upper_back": "Upper back",
+      "lower_back": "Lower back",
+      "hip_pelvis": "Hip / pelvis",
+      "leg": "Leg",
+      "other": "Other"
+    },
+    "concernOther": "Describe it",
+    "duration": "How long have you had this?",
+    "choose": "Choose…",
+    "durations": {
+      "under_1_month": "Less than 1 month",
+      "1_3_months": "1–3 months",
+      "3_6_months": "3–6 months",
+      "6_12_months": "6–12 months",
+      "over_12_months": "More than 12 months"
+    },
+    "aggravating": "What makes it worse?",
+    "aggravatingExample": "For example, sitting for a long time",
+    "activity": "Activity level",
+    "activities": {
+      "low": "Low (rarely active)",
+      "moderate": "Moderate (1–3 times a week)",
+      "high": "High (4 or more times a week)"
+    },
+    "injuries": "Any previous injuries?",
+    "optional": "Optional",
+    "screeningIntro": "Please answer honestly. This helps your practitioner prepare for your session.",
+    "screening": {
+      "pregnancy": "Are you currently pregnant?",
+      "recent_surgery": "Have you had surgery in the last 6 months?",
+      "fractures": "Have you had a fracture in the last 12 months?",
+      "blood_clots": "Have you ever been told you have a blood clot?",
+      "medications": "Are you taking any medication?",
+      "other": "Is there anything else about your health we should know?"
+    },
+    "screeningDetails": "Tell us more",
+    "reviewNotice": "Your practitioner will review your answers before the session. You can still complete your booking.",
+    "consentIntro": "Please read and accept to continue.",
+    "consent": {
+      "accept": "I have read and accept",
+      "version": "Text version {v}",
+      "treatment": {
+        "title": "Consent to the assessment",
+        "body": "I understand that GUKANDA offers body assessments and fascia care. My practitioner records observations about areas of tension and movement. This is not a medical diagnosis and does not replace medical care. I agree to take part in the assessment, I will tell my practitioner if anything is uncomfortable, and I can stop at any time."
+      },
+      "privacy": {
+        "title": "Privacy and health information",
+        "body": "I agree that my personal information and the health information I provide are collected and used to arrange and carry out my sessions and to prepare my reports. They are visible only to my practitioner and the GUKANDA team, they are kept secure, and they are never sold or shared for advertising. I can ask to see, export or delete my data at any time."
+      },
+      "guardian": {
+        "title": "Parent or guardian consent",
+        "body": "I am the parent or legal guardian of this client. I have read the information above and I consent on their behalf."
+      }
+    },
+    "confirm": "Confirm booking",
+    "chooseAnother": "Choose another time",
+    "summary": {
+      "service": "Service",
+      "practitioner": "Practitioner",
+      "when": "Date and time",
+      "length": "Length",
+      "client": "Name"
+    },
+    "success": {
+      "title": "Booking confirmed!",
+      "text": "Your appointment is booked.",
+      "addToCalendar": "Add to calendar",
+      "viewBookings": "View my bookings",
+      "done": "Done",
+      "icsDownloaded": "The calendar file was downloaded. Open it to add the appointment.",
+      "calendarError": "We could not open your calendar."
+    },
+    "error": {
+      "load": "We could not load the information. Please try again.",
+      "slotTaken": "That time was just taken by someone else. Please choose another time.",
+      "clientBusy": "You already have an appointment at that time.",
+      "guardian": "A parent or guardian's name is required for clients under 18.",
+      "consentRequired": "Please accept the required consents to continue.",
+      "notClient": "Only client accounts can book appointments.",
+      "invalid": "Some information is not valid. Please check your answers.",
+      "service": "Please choose a service.",
+      "slot": "Please choose a day and a time.",
+      "name": "Please enter your full name.",
+      "dob": "Please enter a valid date of birth.",
+      "concerns": "Please select at least one concern.",
+      "otherText": "Please describe your other concern.",
+      "duration": "Please say how long you have had this.",
+      "activity": "Please choose your activity level.",
+      "screeningAll": "Please answer every question."
+    }
+  },
+  "bookings": {
+    "title": "My bookings",
+    "appointment": "Appointment",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "emptyUpcoming": "You have no upcoming appointments",
+    "emptyUpcomingText": "Book your first session in a few minutes.",
+    "emptyPast": "No past appointments yet",
+    "bookNow": "Book now",
+    "with": "with {name}",
+    "reschedule": "Reschedule",
+    "cancel": "Cancel",
+    "cancelTitle": "Cancel this appointment?",
+    "cancelText": "This frees the time for someone else. You can book again at any time.",
+    "cancelConfirm": "Yes, cancel it",
+    "keep": "Keep it",
+    "cancelled": "Appointment cancelled.",
+    "rescheduled": "Appointment moved to the new time.",
+    "noticeInfo": "Changes are possible up to {n} hours before the appointment. Please contact us for anything sooner.",
+    "rescheduleTitle": "Choose a new time",
+    "rescheduleConfirm": "Confirm new time",
+    "currentTime": "Current appointment",
+    "error": {
+      "load": "We could not load your appointments.",
+      "tooLate": "It is too late to change this appointment online. Please contact us.",
+      "notChangeable": "This appointment can no longer be changed.",
+      "notFound": "We could not find this appointment.",
+      "sameTime": "Please choose a different time."
     }
   }
 }

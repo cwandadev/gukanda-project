@@ -57,6 +57,24 @@ begin
   return jsonb_build_object('test', label, 'passed', true, 'detail', 'ok');
 end $$;
 
+-- expects the statement to be REFUSED with one exact error message (the codes the app translates)
+create function pg_temp.t_refused_msg(label text, uid uuid, rl text, q text, expected text) returns jsonb
+language plpgsql as $$
+declare m text;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', rl)::text, true);
+  execute format('set local role %I', rl);
+  begin
+    execute q;
+  exception when others then
+    m := sqlerrm;
+    reset role; perform set_config('request.jwt.claims', '', true);
+    return jsonb_build_object('test', label, 'passed', m = expected, 'detail', 'refused with: ' || m || case when m = expected then '' else ' (expected ' || expected || ')' end);
+  end;
+  reset role; perform set_config('request.jwt.claims', '', true);
+  return jsonb_build_object('test', label, 'passed', false, 'detail', 'WAS ALLOWED (should be refused with ' || expected || ')');
+end $$;
+
 create function pg_temp.run_security_tests() returns table (test text, passed boolean, detail text)
 language plpgsql as $fn$
 declare
@@ -70,6 +88,11 @@ declare
   svc uuid; appt_a uuid; appt_b uuid; asm uuid; asm2 uuid;
   t0 timestamptz := date_trunc('hour', now()) + interval '2 days';
   ids text;
+  cc uuid := gen_random_uuid();   -- client C (becomes a minor in the tests)
+  cd uuid := gen_random_uuid();   -- client D (books with "any practitioner")
+  v_mon date; ts09 timestamptz; ts10 timestamptz; ts1030 timestamptz; ts11 timestamptz;
+  j_adult text; j_minor text; j_minor_noguard text; j_scr_yes text; j_scr_no text; j_cons text; j_cons_g text;
+  a_cb uuid; a_cc uuid; a_late uuid; a_cd_late uuid;
 begin
   begin  -- everything below is rolled back at the end
     -- ---------- seed (as the database owner) ----------
@@ -258,6 +281,131 @@ begin
     r := r || pg_temp.t_refused('9.25 an unknown time zone name is refused', null, 'postgres', 'update public.business_settings set timezone = ''Mars/Olympus''');
     r := r || pg_temp.t_count('9.26 everyone logged in can read the booking rules', cb, 'authenticated', 'select count(*) from public.business_settings', 1);
     r := r || pg_temp.t_refused('9.27 visitors cannot read the booking rules', null, 'anon', 'select count(*) from public.business_settings');
+
+    -- ---------- 10. booking: slots, book, cancel, reschedule ----------
+    update public.business_settings set timezone = 'Europe/Paris', cancel_notice_hours = 24, slot_step_minutes = 30, booking_horizon_days = 60, booking_lead_hours = 2;
+    v_mon := (date_trunc('week', (now() at time zone 'Europe/Paris'))::date + 14);     -- a Monday, two weeks ahead
+    delete from public.availability where practitioner_id in (pa, pq);
+    insert into public.availability (practitioner_id, weekday, start_time, end_time) values (pa, 1, '09:00', '12:00'), (pq, 1, '09:00', '11:30');
+    insert into auth.users (id, email) values (cc, 'cc@test.invalid'), (cd, 'cd@test.invalid');
+    ts09   := (v_mon + time '09:00') at time zone 'Europe/Paris';
+    ts10   := (v_mon + time '10:00') at time zone 'Europe/Paris';
+    ts1030 := (v_mon + time '10:30') at time zone 'Europe/Paris';
+    ts11   := (v_mon + time '11:00') at time zone 'Europe/Paris';
+    j_adult := '{"full_name":"Bea Client","date_of_birth":"1990-05-05","guardian_name":null,"concerns":["neck","lower_back"],"concerns_other":null,"issue_duration":"3_6_months","aggravating_factor":"Sitting","activity_level":"moderate","injuries":"Old ankle sprain"}';
+    j_minor := format('{"full_name":"Kid C","date_of_birth":"%s","guardian_name":"Parent C","concerns":["neck"],"concerns_other":null,"issue_duration":"under_1_month","aggravating_factor":null,"activity_level":"high","injuries":null}', to_char((now() at time zone 'Europe/Paris')::date - interval '10 years', 'YYYY-MM-DD'));
+    j_minor_noguard := format('{"full_name":"Kid C","date_of_birth":"%s","guardian_name":null,"concerns":[],"concerns_other":null,"issue_duration":null,"aggravating_factor":null,"activity_level":null,"injuries":null}', to_char((now() at time zone 'Europe/Paris')::date - interval '10 years', 'YYYY-MM-DD'));
+    j_scr_yes := '{"version":"v1","answers":{"pregnancy":false,"recent_surgery":false,"fractures":false,"blood_clots":false,"medications":true,"other":false,"details":"Ibuprofen"}}';
+    j_scr_no  := '{"version":"v1","answers":{"pregnancy":false,"recent_surgery":false,"fractures":false,"blood_clots":false,"medications":false,"other":false}}';
+    j_cons    := '{"version":"v0-draft","accepted":["treatment","privacy"]}';
+    j_cons_g  := '{"version":"v0-draft","accepted":["treatment","privacy","guardian"]}';
+
+    -- open slots
+    r := r || pg_temp.t_count('10.1 a client sees the 5 free 60-minute slots of a 09:00-12:00 morning (30-min grid)', cb, 'authenticated',
+      format('select count(*) from public.get_available_slots(%L, %L, %L)', svc, pa, v_mon), 5);
+    r := r || pg_temp.t_count('10.2 slots are in France time (first one is 09:00 Paris)', cb, 'authenticated',
+      format('select count(*) from public.get_available_slots(%L, %L, %L) where (starts_at at time zone ''Europe/Paris'')::time = time ''09:00''', svc, pa, v_mon), 1);
+    r := r || pg_temp.t_count('10.3 "any practitioner" returns both practitioners'' slots (5 + 4)', cb, 'authenticated',
+      format('select count(*) from public.get_available_slots(%L, null, %L)', svc, v_mon), 9);
+    r := r || pg_temp.t_count('10.4 only the one working day in a week has slots', cb, 'authenticated',
+      format('select count(*) from public.get_available_days(%L, %L, %L, %L)', svc, pa, v_mon, v_mon + 6), 1);
+    r := r || pg_temp.t_count('10.5 a second week shows two days', cb, 'authenticated',
+      format('select count(*) from public.get_available_days(%L, %L, %L, %L)', svc, pa, v_mon, v_mon + 7), 2);
+    r := r || pg_temp.t_count('10.6 nothing is offered beyond the booking horizon', cb, 'authenticated',
+      format('select count(*) from public.get_available_days(%L, null, current_date + 400, current_date + 410)', svc), 0);
+    r := r || pg_temp.t_refused('10.7 visitors cannot see slots', null, 'anon', format('select count(*) from public.get_available_slots(%L, %L, %L)', svc, pa, v_mon));
+    insert into public.time_off (practitioner_id, starts_at, ends_at)
+      values (pa, (v_mon + time '10:00') at time zone 'Europe/Paris', (v_mon + time '10:30') at time zone 'Europe/Paris');
+    r := r || pg_temp.t_count('10.8 time off removes every slot it touches (3 left)', cb, 'authenticated',
+      format('select count(*) from public.get_available_slots(%L, %L, %L)', svc, pa, v_mon), 3);
+
+    -- booking
+    r := r || pg_temp.t_allowed('10.9 a client can book a free slot', cb, 'authenticated',
+      format('select public.book_appointment(%L, %L, %L, %L::jsonb, %L::jsonb, %L::jsonb, %L)', svc, pa, ts09, j_adult, j_scr_yes, j_cons, 'fr'));
+    r := r || pg_temp.t_count('10.10 the appointment exists for that client and practitioner', cb, 'authenticated',
+      format('select count(*) from public.appointments where client_id = %L and practitioner_id = %L and starts_at = %L', cb, pa, ts09), 1);
+    r := r || pg_temp.t_count('10.11 booking created the practitioner assignment', cb, 'authenticated',
+      format('select count(*) from public.practitioner_clients where practitioner_id = %L and client_id = %L', pa, cb), 1);
+    r := r || pg_temp.t_count('10.12 consents saved with text version, language and a server timestamp', cb, 'authenticated',
+      'select count(*) from public.consents where consent_type = ''treatment'' and language = ''fr'' and text_version = ''v0-draft'' and accepted_at is not null', 1);
+    r := r || pg_temp.t_count('10.13 a "yes" in the health screening flags it for the practitioner''s review', cb, 'authenticated',
+      format('select count(*) from public.health_screening where client_id = %L and needs_review', cb), 1);
+    r := r || pg_temp.t_count('10.14 intake saved (concerns, not a minor) and the name updated', cb, 'authenticated',
+      format('select count(*) from public.client_intake i join public.profiles p on p.id = i.client_id where i.client_id = %L and ''lower_back'' = any(i.concerns) and not i.is_minor and p.full_name = ''Bea Client''', cb), 1);
+    r := r || pg_temp.t_count('10.15 the practitioner can now read that client''s intake (assigned)', pa, 'authenticated',
+      format('select count(*) from public.client_intake where client_id = %L', cb), 1);
+    r := r || pg_temp.t_count('10.16 the booked slot (and the ones it overlaps) are no longer offered', cb, 'authenticated',
+      format('select count(*) from public.get_available_slots(%L, %L, %L)', svc, pa, v_mon), 2);
+    r := r || pg_temp.t_refused_msg('10.17 the same slot for another client is refused: slot_taken', cc, 'authenticated',
+      format('select public.book_appointment(%L, %L, %L, %L::jsonb, %L::jsonb, %L::jsonb, %L)', svc, pa, ts09, j_adult, j_scr_no, j_cons, 'en'), 'slot_taken');
+    r := r || pg_temp.t_refused_msg('10.18 under 18 without a guardian name is refused: guardian_required', cc, 'authenticated',
+      format('select public.book_appointment(%L, %L, %L, %L::jsonb, %L::jsonb, %L::jsonb, %L)', svc, pa, ts1030, j_minor_noguard, j_scr_no, j_cons_g, 'en'), 'guardian_required');
+    r := r || pg_temp.t_refused_msg('10.19 booking without the treatment consent is refused: consent_required', cc, 'authenticated',
+      format('select public.book_appointment(%L, %L, %L, %L::jsonb, %L::jsonb, %L::jsonb, %L)', svc, pa, ts1030, j_adult, j_scr_no, '{"version":"v0-draft","accepted":["privacy"]}', 'en'), 'consent_required');
+    r := r || pg_temp.t_refused_msg('10.20 a minor must also give the guardian consent: consent_required', cc, 'authenticated',
+      format('select public.book_appointment(%L, %L, %L, %L::jsonb, %L::jsonb, %L::jsonb, %L)', svc, pa, ts1030, j_minor, j_scr_no, j_cons, 'en'), 'consent_required');
+    r := r || pg_temp.t_count('10.21 a refused booking saved nothing (no intake, no assignment for that client)', null, 'postgres',
+      format('select (select count(*) from public.client_intake where client_id = %L) + (select count(*) from public.practitioner_clients where client_id = %L) + (select count(*) from public.appointments where client_id = %L)', cc, cc, cc), 0);
+    r := r || pg_temp.t_allowed('10.22 a minor WITH guardian name and guardian consent can book', cc, 'authenticated',
+      format('select public.book_appointment(%L, %L, %L, %L::jsonb, %L::jsonb, %L::jsonb, %L)', svc, pa, ts11, j_minor, j_scr_no, j_cons_g, 'en'));
+    r := r || pg_temp.t_count('10.23 the under-18 flag is set by the database', cc, 'authenticated',
+      format('select count(*) from public.client_intake where client_id = %L and is_minor and guardian_name = ''Parent C''', cc), 1);
+    r := r || pg_temp.t_count('10.24 no "yes" in the screening means no review flag', cc, 'authenticated',
+      format('select count(*) from public.health_screening where client_id = %L and not needs_review', cc), 1);
+    r := r || pg_temp.t_refused_msg('10.25 a practitioner cannot book as a client: not_a_client', pa, 'authenticated',
+      format('select public.book_appointment(%L, %L, %L, %L::jsonb, %L::jsonb, %L::jsonb, %L)', svc, pa, ts1030, j_adult, j_scr_no, j_cons, 'en'), 'not_a_client');
+    r := r || pg_temp.t_allowed('10.26 "any practitioner" books whoever is free (10:00: only the second practitioner)', cd, 'authenticated',
+      format('select public.book_appointment(%L, null, %L, %L::jsonb, %L::jsonb, %L::jsonb, %L)', svc, ts10, j_adult, j_scr_no, j_cons, 'en'));
+    r := r || pg_temp.t_count('10.27 ...and it was assigned to that practitioner', cd, 'authenticated',
+      format('select count(*) from public.appointments where client_id = %L and practitioner_id = %L and starts_at = %L', cd, pq, ts10), 1);
+    r := r || pg_temp.t_refused_msg('10.28 one client cannot hold two overlapping appointments: client_busy', cb, 'authenticated',
+      format('select public.book_appointment(%L, %L, %L, %L::jsonb, %L::jsonb, %L::jsonb, %L)', svc, pq, ts09, j_adult, j_scr_no, j_cons, 'en'), 'client_busy');
+    r := r || pg_temp.t_refused('10.29 visitors cannot book', null, 'anon',
+      format('select public.book_appointment(%L, %L, %L, %L::jsonb, %L::jsonb, %L::jsonb, %L)', svc, pa, ts1030, j_adult, j_scr_no, j_cons, 'en'));
+    r := r || pg_temp.t_refused('10.30 clients still cannot write appointments directly', cb, 'authenticated',
+      format('insert into public.appointments (client_id, practitioner_id, service_id, starts_at, ends_at) values (%L, %L, %L, now() + interval ''30 days'', now() + interval ''30 days 1 hour'')', cb, pa, svc));
+
+    -- cancel
+    select id into a_cb from public.appointments where client_id = cb and starts_at = ts09 and status = 'booked';
+    select id into a_cc from public.appointments where client_id = cc and starts_at = ts11;
+    r := r || pg_temp.t_allowed('10.31 a client can cancel own appointment inside the notice rule', cb, 'authenticated', format('select public.cancel_appointment(%L)', a_cb));
+    r := r || pg_temp.t_count('10.32 it is marked cancelled', cb, 'authenticated', format('select count(*) from public.appointments where id = %L and status = ''cancelled'' and cancelled_at is not null', a_cb), 1);
+    r := r || pg_temp.t_refused_msg('10.33 cancelling twice is refused: not_cancellable', cb, 'authenticated', format('select public.cancel_appointment(%L)', a_cb), 'not_cancellable');
+    r := r || pg_temp.t_count('10.34 the freed slot is offered again', cb, 'authenticated', format('select count(*) from public.get_available_slots(%L, %L, %L) where starts_at = %L', svc, pa, v_mon, ts09), 1);
+    r := r || pg_temp.t_refused_msg('10.35 another client cannot cancel it: not_found', cd, 'authenticated', format('select public.cancel_appointment(%L)', a_cc), 'not_found');
+    insert into public.appointments (client_id, practitioner_id, service_id, starts_at, ends_at)
+      values (cb, pq, svc, date_trunc('minute', now()) + interval '3 hours', date_trunc('minute', now()) + interval '4 hours') returning id into a_late;
+    r := r || pg_temp.t_refused_msg('10.36 a client cannot cancel inside the 24-hour notice: too_late', cb, 'authenticated', format('select public.cancel_appointment(%L)', a_late), 'too_late');
+    r := r || pg_temp.t_allowed('10.37 the practitioner can cancel inside the notice window', pq, 'authenticated', format('select public.cancel_appointment(%L, %L)', a_late, 'Practitioner unwell'));
+
+    -- reschedule
+    r := r || pg_temp.t_allowed('10.38 a client can move an appointment to another free slot (even one overlapping its own time)', cc, 'authenticated',
+      format('select public.reschedule_appointment(%L, %L)', a_cc, ts1030));
+    r := r || pg_temp.t_count('10.39 the new time is saved and the reschedule is in the history', cc, 'authenticated',
+      format('select count(*) from public.appointments a join public.appointment_reschedules h on h.appointment_id = a.id where a.id = %L and a.starts_at = %L and h.old_starts_at = %L', a_cc, ts1030, ts11), 1);
+    r := r || pg_temp.t_refused_msg('10.40 moving into a blocked time is refused: slot_taken', cc, 'authenticated', format('select public.reschedule_appointment(%L, %L)', a_cc, ts10), 'slot_taken');
+    r := r || pg_temp.t_refused_msg('10.41 moving to the same time is refused: same_time', cc, 'authenticated', format('select public.reschedule_appointment(%L, %L)', a_cc, ts1030), 'same_time');
+    r := r || pg_temp.t_refused_msg('10.42 another client cannot move it: not_found', cd, 'authenticated', format('select public.reschedule_appointment(%L, %L)', a_cc, ts09), 'not_found');
+    insert into public.appointments (client_id, practitioner_id, service_id, starts_at, ends_at)
+      values (cd, pa, svc, date_trunc('minute', now()) + interval '5 hours', date_trunc('minute', now()) + interval '6 hours') returning id into a_cd_late;
+    r := r || pg_temp.t_refused_msg('10.43 a client cannot move an appointment inside the notice window: too_late', cd, 'authenticated', format('select public.reschedule_appointment(%L, %L)', a_cd_late, ts09), 'too_late');
+    r := r || pg_temp.t_refused_msg('10.44 a cancelled appointment cannot be moved: not_reschedulable', cb, 'authenticated', format('select public.reschedule_appointment(%L, %L)', a_cb, ts1030), 'not_reschedulable');
+
+    -- my appointments
+    r := r || pg_temp.t_count('10.45 "my appointments" lists only the caller''s own, with readable names', cc, 'authenticated',
+      'select count(*) from public.my_appointments() where service_name_en = ''Initial assessment'' and service_name_fr = ''Évaluation initiale''', 1);
+    r := r || pg_temp.t_refused('10.46 visitors cannot list appointments', null, 'anon', 'select count(*) from public.my_appointments()');
+
+    -- booking rules
+    update public.business_settings set booking_horizon_days = 1;
+    r := r || pg_temp.t_count('10.47 the booking horizon rule hides far-away days', cb, 'authenticated',
+      format('select count(*) from public.get_available_days(%L, null, %L, %L)', svc, v_mon, v_mon + 6), 0);
+    update public.business_settings set booking_horizon_days = 60, booking_lead_hours = 168;
+    r := r || pg_temp.t_count('10.48 a 7-day lead time hides the next 3 days', cb, 'authenticated',
+      format('select count(*) from public.get_available_days(%L, %L, current_date, current_date + 3)', svc, pq), 0);
+    update public.business_settings set booking_lead_hours = 0;
+    r := r || pg_temp.t_count('10.49 with no lead time the coming week has bookable days', cb, 'authenticated',
+      format('select (count(*) >= 1)::int from public.get_available_days(%L, %L, current_date, current_date + 7)', svc, pq), 1);
 
     raise exception using errcode = 'P0001', message = 'rollback test data';
   exception when sqlstate 'P0001' then null;

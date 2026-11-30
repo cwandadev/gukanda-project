@@ -6,7 +6,13 @@
     "previous": "Précédent",
     "next": "Suivant",
     "delete": "Supprimer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "yes": "Oui",
+    "no": "Non",
+    "back": "Retour",
+    "continue": "Continuer",
+    "close": "Fermer",
+    "error": "Un problème est survenu. Veuillez réessayer."
   },
   "roles": {
     "client": "Client",
@@ -119,7 +125,9 @@
     "expectTitle": "À quoi vous attendre",
     "step1": "Réservez un créneau et parlez-nous de vos préoccupations.",
     "step2": "Rencontrez votre praticien pour votre évaluation corporelle.",
-    "step3": "Consultez votre rapport dans Mes rapports."
+    "step3": "Consultez votre rapport dans Mes rapports.",
+    "nextTitle": "Votre prochain rendez-vous",
+    "manage": "Gérer"
   },
   "hours": {
     "title": "Horaires de travail",
@@ -177,6 +185,171 @@
     "error": {
       "load": "Impossible de charger les règles de réservation.",
       "save": "Impossible d’enregistrer les règles. Seul un administrateur peut les modifier."
+    },
+    "lead": "Délai minimum avant une nouvelle réservation",
+    "leadHint": "Les clients ne peuvent pas réserver un créneau qui commence plus tôt que ce délai.",
+    "leadNone": "À tout moment"
+  },
+  "status": {
+    "booked": "Réservé",
+    "completed": "Terminé",
+    "cancelled": "Annulé"
+  },
+  "booking": {
+    "tabNew": "Nouvelle réservation",
+    "progress": "Étape {current} sur {total}",
+    "step": {
+      "service": "Choisir un service",
+      "slot": "Choisir un créneau",
+      "details": "Vos informations",
+      "concerns": "Vos principales préoccupations",
+      "lifestyle": "Mouvement et mode de vie",
+      "screening": "Questionnaire de santé",
+      "consent": "Consentement",
+      "confirm": "Confirmer votre réservation"
+    },
+    "minutes": "{n} min",
+    "who": "Avec qui souhaitez-vous prendre rendez-vous ?",
+    "any": "Peu importe le praticien",
+    "anyHint": "Nous choisirons la personne disponible au créneau que vous sélectionnez.",
+    "anyAvailable": "Praticien disponible",
+    "pickDay": "Choisissez un jour",
+    "pickTime": "Choisissez une heure",
+    "moreDates": "Plus de dates",
+    "noDays": "Aucun créneau n’est disponible pour le moment",
+    "noDaysHint": "Essayez un autre praticien, ou revenez plus tard.",
+    "noTimes": "Il ne reste aucun créneau ce jour-là.",
+    "timesIn": "Les heures sont affichées à l’heure de {tz}.",
+    "fullName": "Nom complet",
+    "dob": "Date de naissance",
+    "day": "Jour",
+    "month": "Mois",
+    "year": "Année",
+    "guardianName": "Nom complet du parent ou du tuteur",
+    "minorNotice": "Les clients de moins de 18 ans doivent être accompagnés d’un parent ou d’un tuteur. Veuillez indiquer son nom. Il devra aussi donner son consentement en votre nom.",
+    "concernsHint": "Sélectionnez tout ce qui s’applique.",
+    "concern": {
+      "neck": "Tension au cou",
+      "shoulder": "Épaule",
+      "upper_back": "Haut du dos",
+      "lower_back": "Bas du dos",
+      "hip_pelvis": "Hanche / bassin",
+      "leg": "Jambe",
+      "other": "Autre"
+    },
+    "concernOther": "Décrivez-la",
+    "duration": "Depuis combien de temps cela dure-t-il ?",
+    "choose": "Choisir…",
+    "durations": {
+      "under_1_month": "Moins de 1 mois",
+      "1_3_months": "1 à 3 mois",
+      "3_6_months": "3 à 6 mois",
+      "6_12_months": "6 à 12 mois",
+      "over_12_months": "Plus de 12 mois"
+    },
+    "aggravating": "Qu’est-ce qui l’aggrave ?",
+    "aggravatingExample": "Par exemple, rester assis longtemps",
+    "activity": "Niveau d’activité",
+    "activities": {
+      "low": "Faible (rarement actif)",
+      "moderate": "Modéré (1 à 3 fois par semaine)",
+      "high": "Élevé (4 fois par semaine ou plus)"
+    },
+    "injuries": "Des blessures antérieures ?",
+    "optional": "Facultatif",
+    "screeningIntro": "Veuillez répondre honnêtement. Cela aide votre praticien à préparer votre séance.",
+    "screening": {
+      "pregnancy": "Êtes-vous actuellement enceinte ?",
+      "recent_surgery": "Avez-vous subi une chirurgie au cours des 6 derniers mois ?",
+      "fractures": "Avez-vous eu une fracture au cours des 12 derniers mois ?",
+      "blood_clots": "Vous a-t-on déjà dit que vous avez eu un caillot sanguin ?",
+      "medications": "Prenez-vous des médicaments ?",
+      "other": "Y a-t-il autre chose concernant votre santé que nous devrions savoir ?"
+    },
+    "screeningDetails": "Dites-nous-en plus",
+    "reviewNotice": "Votre praticien examinera vos réponses avant la séance. Vous pouvez tout de même terminer votre réservation.",
+    "consentIntro": "Veuillez lire et accepter pour continuer.",
+    "consent": {
+      "accept": "J’ai lu et j’accepte",
+      "version": "Version du texte {v}",
+      "treatment": {
+        "title": "Consentement à l’évaluation",
+        "body": "Je comprends que GUKANDA propose des évaluations corporelles et des soins du fascia. Mon praticien note ses observations sur les zones de tension et le mouvement. Il ne s’agit pas d’un diagnostic médical et cela ne remplace pas des soins médicaux. J’accepte de participer à l’évaluation, je préviendrai mon praticien en cas d’inconfort et je peux arrêter à tout moment."
+      },
+      "privacy": {
+        "title": "Confidentialité et renseignements de santé",
+        "body": "J’accepte que mes renseignements personnels et les renseignements de santé que je fournis soient recueillis et utilisés pour organiser et réaliser mes séances et préparer mes rapports. Ils ne sont visibles que par mon praticien et l’équipe GUKANDA, ils sont conservés de manière sécurisée et ne sont jamais vendus ni partagés à des fins publicitaires. Je peux demander à consulter, exporter ou supprimer mes données à tout moment."
+      },
+      "guardian": {
+        "title": "Consentement du parent ou du tuteur",
+        "body": "Je suis le parent ou le tuteur légal de ce client. J’ai lu les renseignements ci-dessus et je consens en son nom."
+      }
+    },
+    "confirm": "Confirmer la réservation",
+    "chooseAnother": "Choisir un autre créneau",
+    "summary": {
+      "service": "Service",
+      "practitioner": "Praticien",
+      "when": "Date et heure",
+      "length": "Durée",
+      "client": "Nom"
+    },
+    "success": {
+      "title": "Réservation confirmée !",
+      "text": "Votre rendez-vous est réservé.",
+      "addToCalendar": "Ajouter au calendrier",
+      "viewBookings": "Voir mes réservations",
+      "done": "Terminé",
+      "icsDownloaded": "Le fichier de calendrier a été téléchargé. Ouvrez-le pour ajouter le rendez-vous.",
+      "calendarError": "Impossible d’ouvrir votre calendrier."
+    },
+    "error": {
+      "load": "Impossible de charger les informations. Veuillez réessayer.",
+      "slotTaken": "Ce créneau vient d’être pris par quelqu’un d’autre. Veuillez choisir un autre créneau.",
+      "clientBusy": "Vous avez déjà un rendez-vous à ce moment-là.",
+      "guardian": "Le nom d’un parent ou d’un tuteur est requis pour les clients de moins de 18 ans.",
+      "consentRequired": "Veuillez accepter les consentements requis pour continuer.",
+      "notClient": "Seuls les comptes clients peuvent réserver.",
+      "invalid": "Certaines informations ne sont pas valides. Veuillez vérifier vos réponses.",
+      "service": "Veuillez choisir un service.",
+      "slot": "Veuillez choisir un jour et une heure.",
+      "name": "Veuillez saisir votre nom complet.",
+      "dob": "Veuillez saisir une date de naissance valide.",
+      "concerns": "Veuillez sélectionner au moins une préoccupation.",
+      "otherText": "Veuillez décrire votre autre préoccupation.",
+      "duration": "Veuillez indiquer depuis combien de temps cela dure.",
+      "activity": "Veuillez choisir votre niveau d’activité.",
+      "screeningAll": "Veuillez répondre à toutes les questions."
+    }
+  },
+  "bookings": {
+    "title": "Mes réservations",
+    "appointment": "Rendez-vous",
+    "upcoming": "À venir",
+    "past": "Passés",
+    "emptyUpcoming": "Vous n’avez aucun rendez-vous à venir",
+    "emptyUpcomingText": "Réservez votre première séance en quelques minutes.",
+    "emptyPast": "Aucun rendez-vous passé pour le moment",
+    "bookNow": "Réserver",
+    "with": "avec {name}",
+    "reschedule": "Reporter",
+    "cancel": "Annuler",
+    "cancelTitle": "Annuler ce rendez-vous ?",
+    "cancelText": "Cela libère le créneau pour quelqu’un d’autre. Vous pouvez réserver de nouveau à tout moment.",
+    "cancelConfirm": "Oui, annuler",
+    "keep": "Le garder",
+    "cancelled": "Rendez-vous annulé.",
+    "rescheduled": "Rendez-vous déplacé au nouveau créneau.",
+    "noticeInfo": "Les modifications sont possibles jusqu’à {n} heures avant le rendez-vous. Contactez-nous pour toute demande plus proche.",
+    "rescheduleTitle": "Choisir un nouveau créneau",
+    "rescheduleConfirm": "Confirmer le nouveau créneau",
+    "currentTime": "Rendez-vous actuel",
+    "error": {
+      "load": "Impossible de charger vos rendez-vous.",
+      "tooLate": "Il est trop tard pour modifier ce rendez-vous en ligne. Veuillez nous contacter.",
+      "notChangeable": "Ce rendez-vous ne peut plus être modifié.",
+      "notFound": "Nous n’avons pas trouvé ce rendez-vous.",
+      "sameTime": "Veuillez choisir un autre créneau."
     }
   }
 }
